@@ -1,0 +1,2085 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>물쏘 — 물류센터 Leasing Platform</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/pretendard/1.3.9/variable/pretendardvariable.min.css" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="loading-overlay" style="position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:9999;">
+  <div style="text-align:center;">
+    <div style="font-size:32px;margin-bottom:12px;">📦</div>
+    <div style="color:var(--text-muted);font-size:14px;">데이터 로딩 중...</div>
+  </div>
+</div>
+
+
+<div class="app-outer">
+<div class="app-wrapper">
+  <div class="app-container">
+  <!-- =========== SCREEN: HOME =========== -->
+  <div class="screen active" id="screen-home">
+    <div class="top-bar">
+      <div class="logo">
+        <div class="logo-icon"><img src="assets/logo.jpg" alt="물쏘"></div>
+        <div class="logo-text">물<span>쏘</span></div>
+      </div>
+      <div class="top-actions">
+        <div class="icon-btn" onclick="switchRole('landlord')" title="임대인 뷰로" style="font-size:10px;width:auto;padding:0 8px;background:rgba(183,148,246,0.12);color:#b794f6;border-radius:6px;">🏢 임대인</div>
+        <div class="icon-btn">🔔</div>
+        <div class="icon-btn">⚙️</div>
+      </div>
+    </div>
+
+    <!-- 임차인 요청 요약 배너 -->
+    <div style="margin:16px 20px 12px;padding:14px 16px;background:rgba(255,212,80,0.08);border:1px solid rgba(255,212,80,0.2);border-radius:12px;">
+      <div style="font-size:11px;color:var(--accent);font-weight:600;margin-bottom:10px;">📋 임차인 요청 조건</div>
+      <div style="display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:12px;">
+        <div style="color:var(--text-muted);font-weight:500;">권역</div>
+        <div style="color:var(--text-primary);">경기 남부 / 경기 동남</div>
+        <div style="color:var(--text-muted);font-weight:500;">임대면적</div>
+        <div style="color:var(--text-primary);">5,000평 이상</div>
+        <div style="color:var(--text-muted);font-weight:500;">온도</div>
+        <div style="color:var(--text-primary);">상온 + 복합</div>
+        <div style="color:var(--text-muted);font-weight:500;">임대차기간</div>
+        <div style="color:var(--text-primary);">5년</div>
+        <div style="color:var(--text-muted);font-weight:500;">입주시점</div>
+        <div style="color:var(--text-primary);">2026.06 (공사 시작 기준)</div>
+        <div style="color:var(--text-muted);font-weight:500;">기타</div>
+        <div style="color:var(--text-secondary);font-style:italic;">도크 10기 이상, 램프 필수</div>
+      </div>
+    </div>
+
+    <!-- Long List 헤더 -->
+    <div class="section-header">
+      <div class="section-title">📦 Long List</div>
+      <div class="section-more" id="long-list-count">0개 센터</div>
+    </div>
+
+    <!-- 필터 칩 -->
+    <div style="padding:0 20px 8px;display:flex;gap:6px;flex-wrap:wrap;" id="ll-type-filters">
+      <div class="ll-type-chip active" onclick="llFilterType('all',this)">전체</div>
+      <div class="ll-type-chip" onclick="llFilterType('warm',this)">상온</div>
+      <div class="ll-type-chip" onclick="llFilterType('cold',this)">저온</div>
+      <div class="ll-type-chip" onclick="llFilterType('mix',this)">복합</div>
+    </div>
+
+    <!-- 선택 액션 바 -->
+    <div id="ll-action-bar" style="display:none;margin:0 20px 8px;padding:10px 14px;background:rgba(107,163,255,0.1);border:1px solid rgba(107,163,255,0.2);border-radius:10px;display:none;justify-content:space-between;align-items:center;">
+      <div style="font-size:13px;color:#6BA3FF;font-weight:600;"><span id="ll-selected-count">0</span>개 선택됨</div>
+      <div style="font-size:13px;color:var(--accent);font-weight:700;cursor:pointer;" onclick="confirmShortList()">Short List 확정 →</div>
+    </div>
+
+    <!-- 센터 리스트 -->
+    <div id="long-list" style="padding:0 20px;"></div>
+
+    <!-- 더보기 -->
+    <div id="ll-load-more" style="display:none;text-align:center;padding:16px;">
+      <div style="font-size:13px;color:var(--text-muted);cursor:pointer;padding:10px 20px;border:1px solid var(--border);border-radius:8px;display:inline-block;" onclick="llLoadMore()">더보기 ↓</div>
+    </div>
+
+    <div style="height:20px"></div>
+  </div>
+
+  <!-- =========== SCREEN: DETAIL =========== -->
+  <div class="screen" id="screen-detail">
+    <div class="detail-header">
+      <div class="detail-image-gallery" id="detail-emoji">🏭</div>
+      <div class="detail-nav">
+        <button class="detail-back" onclick="showScreen('home')">←</button>
+        <div class="detail-actions">
+          <div class="icon-btn" style="background:rgba(0,0,0,0.5);backdrop-filter:blur(10px);border:none;color:white;">↗</div>
+          <div class="icon-btn" style="background:rgba(0,0,0,0.5);backdrop-filter:blur(10px);border:none;color:white;">♡</div>
+        </div>
+      </div>
+      <div class="image-counter">1 / 12</div>
+    </div>
+
+    <div class="detail-body">
+      <div class="detail-title-row">
+        <div class="detail-title" id="detail-name">ESR 이천 물류센터 A동</div>
+      </div>
+      <div class="detail-subtitle">
+        📍 <span id="detail-location">경기 이천시 마장면 | 중부고속도로 IC 2.3km</span>
+      </div>
+      <div class="detail-subtitle" style="margin-bottom:0">
+        🏗️ <span>준공 2024.06</span>
+      </div>
+
+      <div class="detail-rent-display">
+        <div>
+          <div class="detail-rent-label">LEASABLE AREA</div>
+          <div class="detail-rent-amount" id="detail-rent">₩33,900<span style="font-size:14px;font-weight:400">/평/월</span></div>
+        </div>
+        <div class="detail-rent-side">
+          <span class="detail-rent-negotiable">협의 가능</span>
+        </div>
+      </div>
+
+      <div class="spec-grid">
+        <div class="spec-item">
+          <div class="spec-item-label">연면적</div>
+          <div class="spec-item-value">45,200평</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-item-label">임대면적</div>
+          <div class="spec-item-value highlight">12,300평</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-item-label">천장고</div>
+          <div class="spec-item-value">10m (유효 9.5m)</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-item-label">바닥 하중</div>
+          <div class="spec-item-value">2.5T/㎡</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-item-label">도크 수</div>
+          <div class="spec-item-value">32개 (양면)</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-item-label">주차</div>
+          <div class="spec-item-value">대형 80대</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-item-label">전력</div>
+          <div class="spec-item-value">3,000KW</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-item-label">구조</div>
+          <div class="spec-item-value">RC + 철골</div>
+        </div>
+      </div>
+
+      <div class="detail-tabs">
+        <div class="detail-tab active" onclick="switchTab(this, 'overview')">시설 개요</div>
+        <div class="detail-tab" onclick="switchTab(this, 'floor')">층별 안내</div>
+        <div class="detail-tab" onclick="switchTab(this, 'access')">접근성</div>
+      </div>
+
+      <!-- Tab: Overview -->
+      <div class="tab-content" id="tab-overview">
+        <div class="desc-label">🏗️ 주요 시설</div>
+        <div class="facility-grid">
+          <div class="facility-tag"><span class="icon">🔄</span> 전층 램프웨이</div>
+          <div class="facility-tag"><span class="icon">🚿</span> 스프링클러</div>
+          <div class="facility-tag"><span class="icon">📹</span> CCTV 24시간</div>
+          <div class="facility-tag"><span class="icon">🔌</span> EV충전기</div>
+          <div class="facility-tag"><span class="icon">💡</span> LED 조명</div>
+          <div class="facility-tag"><span class="icon">🌡️</span> 항온항습</div>
+          <div class="facility-tag"><span class="icon">🛗</span> 화물 EV 3기</div>
+          <div class="facility-tag"><span class="icon">🍽️</span> 구내식당</div>
+          <div class="facility-tag"><span class="icon">🚻</span> 샤워시설</div>
+          <div class="facility-tag"><span class="icon">🏪</span> 편의점</div>
+        </div>
+
+        <div class="desc-label">📋 자산 요약</div>
+        <div class="description-text">
+          수도권 남부 물류 핵심 거점에 위치한 A급 물류센터입니다. 중부고속도로 IC에서 2.3km 거리로 수도권 전역 1시간 내 배송 커버리지를 확보할 수 있습니다. 전층 대형 차량 접안이 가능한 램프웨이 구조이며, 최신 스프링클러 및 소방 시스템을 갖추고 있습니다. BTS(Build-To-Suit) 협의도 가능합니다.
+        </div>
+      </div>
+
+      <!-- Tab: Floor -->
+      <div class="tab-content" id="tab-floor" style="display:none">
+        <div class="desc-label">🏢 층별 현황</div>
+        <div class="floor-guide">
+          <div class="floor-row warm">
+            <div class="floor-number">5F</div>
+            <div class="floor-info">
+              <div class="floor-type">상온 창고 <span class="floor-temp-badge">🔥 상온</span></div>
+              <div class="floor-detail">9,040평 · 천장고 10m · 바닥하중 2.5T</div>
+            </div>
+            <div class="floor-right">
+              <div class="floor-rent">₩33,900</div>
+              <span class="floor-status status-available">공실</span>
+            </div>
+          </div>
+          <div class="floor-row warm">
+            <div class="floor-number">4F</div>
+            <div class="floor-info">
+              <div class="floor-type">상온 창고 <span class="floor-temp-badge">🔥 상온</span></div>
+              <div class="floor-detail">9,040평 · 천장고 10m · 바닥하중 2.5T</div>
+            </div>
+            <div class="floor-right">
+              <div class="floor-rent">₩33,900</div>
+              <span class="floor-status status-available">공실</span>
+            </div>
+          </div>
+          <div class="floor-row warm">
+            <div class="floor-number">3F</div>
+            <div class="floor-info">
+              <div class="floor-type">상온 창고 + 사무실 <span class="floor-temp-badge">🔥 상온</span></div>
+              <div class="floor-detail">9,040평 · 천장고 10m · 사무실 200평</div>
+            </div>
+            <div class="floor-right">
+              <div class="floor-rent">₩34,500</div>
+              <span class="floor-status status-available">일부공실</span>
+            </div>
+          </div>
+          <div class="floor-row cold">
+            <div class="floor-number">2F</div>
+            <div class="floor-info">
+              <div class="floor-type">저온 창고 <span class="floor-temp-badge">❄️ 저온 -18℃</span></div>
+              <div class="floor-detail">9,040평 · 천장고 10m · 바닥하중 3.0T</div>
+            </div>
+            <div class="floor-right">
+              <div class="floor-rent">₩52,000</div>
+              <span class="floor-status status-occupied">임대완료</span>
+            </div>
+          </div>
+          <div class="floor-row warm">
+            <div class="floor-number">1F</div>
+            <div class="floor-info">
+              <div class="floor-type">Cross-Dock / 상온 <span class="floor-temp-badge">🔥 상온</span></div>
+              <div class="floor-detail">9,040평 · 천장고 12m · 바닥하중 5.0T</div>
+            </div>
+            <div class="floor-right">
+              <div class="floor-rent">₩38,000</div>
+              <span class="floor-status status-occupied">임대완료</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Access -->
+      <div class="tab-content" id="tab-access" style="display:none">
+        <div class="desc-label">🚗 교통 접근성</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="access-score">
+            <div class="access-score-label">중부고속도로 IC</div>
+            <div class="access-score-bar">
+              <div class="access-score-fill" style="width:92%;background:var(--green);"></div>
+            </div>
+            <div class="access-score-value" style="color:var(--green)">2.3km</div>
+          </div>
+          <div class="access-score">
+            <div class="access-score-label">서울 강남</div>
+            <div class="access-score-bar">
+              <div class="access-score-fill" style="width:75%;background:var(--accent);"></div>
+            </div>
+            <div class="access-score-value" style="color:var(--accent)">45분</div>
+          </div>
+          <div class="access-score">
+            <div class="access-score-label">인천항</div>
+            <div class="access-score-bar">
+              <div class="access-score-fill" style="width:55%;background:var(--orange);"></div>
+            </div>
+            <div class="access-score-value" style="color:var(--orange)">80분</div>
+          </div>
+          <div class="access-score">
+            <div class="access-score-label">평택항</div>
+            <div class="access-score-bar">
+              <div class="access-score-fill" style="width:70%;background:var(--accent);"></div>
+            </div>
+            <div class="access-score-value" style="color:var(--accent)">50분</div>
+          </div>
+          <div class="access-score">
+            <div class="access-score-label">인천공항</div>
+            <div class="access-score-bar">
+              <div class="access-score-fill" style="width:45%;background:var(--orange);"></div>
+            </div>
+            <div class="access-score-value" style="color:var(--orange)">95분</div>
+          </div>
+        </div>
+
+        <div class="desc-label mt-16">🚌 대중교통</div>
+        <div class="description-text">
+          이천 시내버스 정류장 도보 5분 / 셔틀버스 운행 (이천터미널 ↔ 센터, 1일 6회)
+        </div>
+
+        <div class="desc-label">🍽️ 주변 편의시설</div>
+        <div class="description-text">
+          편의점 도보 3분 · 구내식당 운영 (1식 5,500원) · GS25 차량 5분 · 이천 프리미엄아울렛 차량 10분
+        </div>
+      </div>
+    </div>
+    <div style="height:80px"></div>
+  </div>
+
+  <!-- =========== SCREEN: MAP =========== -->
+  <div class="screen" id="screen-map">
+    <div class="top-bar">
+      <div class="logo">
+        <div class="logo-icon"><img src="assets/logo.jpg" alt="물쏘"></div>
+        <div class="logo-text">물<span>쏘</span></div>
+      </div>
+      <div class="top-actions">
+        <div class="icon-btn">📋</div>
+      </div>
+    </div>
+    <div class="map-container">
+      <div class="map-grid"></div>
+      
+      <div class="map-pin" style="top:18%;left:55%" onclick="showDetail(0)">
+        <div class="pin-marker">ESR 이천 ₩33.9K</div>
+      </div>
+      <div class="map-pin" style="top:30%;left:40%" onclick="showDetail(1)">
+        <div class="pin-marker cold">로지포트 용인 ₩52K</div>
+      </div>
+      <div class="map-pin" style="top:55%;left:48%" onclick="showDetail(2)">
+        <div class="pin-marker">켄달스퀘어 안성 ₩28.5K</div>
+      </div>
+      <div class="map-pin" style="top:12%;left:22%" onclick="showDetail(3)">
+        <div class="pin-marker">코람코 김포 ₩36.2K</div>
+      </div>
+      <div class="map-pin" style="top:42%;left:68%">
+        <div class="pin-marker">DWS 광주 ₩31K</div>
+      </div>
+      <div class="map-pin" style="top:65%;left:30%">
+        <div class="pin-marker cold">CJ 평택 ₩48K</div>
+      </div>
+      <div class="map-pin" style="top:25%;left:70%">
+        <div class="pin-marker">마스턴 여주 ₩29K</div>
+      </div>
+
+      <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;z-index:1;">
+        <div style="font-size:48px;margin-bottom:12px;opacity:0.3;">🗺️</div>
+        <div style="font-size:13px;color:var(--text-muted);opacity:0.5;">Kakao Map API 연동 예정</div>
+      </div>
+
+      <div class="map-filter-bar">
+        <div class="map-filter-btn active">전체</div>
+        <div class="map-filter-btn">상온</div>
+        <div class="map-filter-btn">저온</div>
+        <div class="map-filter-btn">공실만</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========== SCREEN: TOUR =========== -->
+  <div class="screen" id="screen-tour">
+    <div class="top-bar">
+      <div class="logo">
+        <div class="logo-icon"><img src="assets/logo.jpg" alt="물쏘"></div>
+        <div class="logo-text">물<span>쏘</span></div>
+      </div>
+      <div class="top-actions">
+        <div class="icon-btn">➕</div>
+      </div>
+    </div>
+
+    <div class="tour-header">
+      <div class="tour-title">🗓️ 사이트 투어</div>
+      <div class="tour-subtitle">현장실사 일정과 체크리스트를 관리하세요</div>
+    </div>
+
+    <div class="section-header">
+      <div class="section-title">다음 투어</div>
+      <div class="section-more">전체 일정 →</div>
+    </div>
+
+    <div class="tour-timeline">
+      <!-- Step 1 -->
+      <div class="tour-item">
+        <div class="tour-line">
+          <div class="tour-dot done"></div>
+          <div class="tour-connector"></div>
+        </div>
+        <div class="tour-content">
+          <div class="tour-content-card">
+            <div class="tour-step-label">STEP 01 · 완료</div>
+            <div class="tour-step-title">투어 요청 접수</div>
+            <div class="tour-step-desc">ESR 이천 물류센터 A동 · 2/13(목) 접수</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="tour-item">
+        <div class="tour-line">
+          <div class="tour-dot done"></div>
+          <div class="tour-connector"></div>
+        </div>
+        <div class="tour-content">
+          <div class="tour-content-card">
+            <div class="tour-step-label">STEP 02 · 완료</div>
+            <div class="tour-step-title">임대인 스케줄 확인</div>
+            <div class="tour-step-desc">ESR 자산관리팀 김OO 매니저 확인 완료</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="tour-item">
+        <div class="tour-line">
+          <div class="tour-dot"></div>
+          <div class="tour-connector"></div>
+        </div>
+        <div class="tour-content">
+          <div class="tour-content-card">
+            <div class="tour-step-label">STEP 03 · 2/18(화) 10:00</div>
+            <div class="tour-step-title">현장 방문 실사</div>
+            <div class="tour-step-desc">ESR 이천 물류센터 A동 3F, 4F, 5F 공실 확인<br>담당: 김OO 매니저 (010-XXXX-XXXX)</div>
+            <div class="tour-step-action" onclick="showScreen('report-new')">보고서 체크리스트 보기 →</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4 -->
+      <div class="tour-item">
+        <div class="tour-line">
+          <div class="tour-dot pending"></div>
+          <div class="tour-connector"></div>
+        </div>
+        <div class="tour-content">
+          <div class="tour-content-card">
+            <div class="tour-step-label">STEP 04</div>
+            <div class="tour-step-title">실사 보고서 작성</div>
+            <div class="tour-step-desc">현장 방문 후 자동 생성되는 보고서 양식을 활용하세요</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 5 -->
+      <div class="tour-item">
+        <div class="tour-line">
+          <div class="tour-dot pending"></div>
+        </div>
+        <div class="tour-content">
+          <div class="tour-content-card">
+            <div class="tour-step-label">STEP 05</div>
+            <div class="tour-step-title">임대 조건 협의</div>
+            <div class="tour-step-desc">임대인-임차인 간 조건 협상 및 LOI 체결</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========== SCREEN: PROFILE =========== -->
+  <div class="screen" id="screen-profile">
+    <div class="top-bar">
+      <div class="logo">
+        <div class="logo-icon"><img src="assets/logo.jpg" alt="물쏘"></div>
+        <div class="logo-text">물<span>쏘</span></div>
+      </div>
+      <div class="top-actions">
+        <div class="icon-btn">⚙️</div>
+      </div>
+    </div>
+
+    <div class="profile-section">
+      <div class="profile-avatar">P</div>
+      <div class="profile-name">박준호</div>
+      <div class="profile-role">임차인 · 물류 3PL 기업</div>
+    </div>
+
+    <div class="profile-stats">
+      <div class="profile-stat">
+        <div class="profile-stat-value">12</div>
+        <div class="profile-stat-label">관심 센터</div>
+      </div>
+      <div class="profile-stat">
+        <div class="profile-stat-value">3</div>
+        <div class="profile-stat-label">투어 완료</div>
+      </div>
+      <div class="profile-stat">
+        <div class="profile-stat-value">2</div>
+        <div class="profile-stat-label">진행 중</div>
+      </div>
+    </div>
+
+    <div class="profile-menu">
+      <div class="profile-menu-item">
+        <div class="profile-menu-icon">📋</div>
+        <div class="profile-menu-text">
+          <div class="profile-menu-label">관심 목록</div>
+          <div class="profile-menu-desc">북마크한 물류센터 12개</div>
+        </div>
+        <span class="profile-menu-arrow">→</span>
+      </div>
+      <div class="profile-menu-item" onclick="showScreen('compare')">
+        <div class="profile-menu-icon">📊</div>
+        <div class="profile-menu-text">
+          <div class="profile-menu-label">비교 분석</div>
+          <div class="profile-menu-desc">센터 간 스펙 비교표</div>
+        </div>
+        <span class="profile-menu-arrow">→</span>
+      </div>
+      <div class="profile-menu-item" onclick="showScreen('report')">
+        <div class="profile-menu-icon">📝</div>
+        <div class="profile-menu-text">
+          <div class="profile-menu-label">실사 보고서</div>
+          <div class="profile-menu-desc">작성한 보고서 5건</div>
+        </div>
+        <span class="profile-menu-arrow">→</span>
+      </div>
+      <div class="profile-menu-item">
+        <div class="profile-menu-icon">💬</div>
+        <div class="profile-menu-text">
+          <div class="profile-menu-label">문의 내역</div>
+          <div class="profile-menu-desc">임대인 컨택 이력</div>
+        </div>
+        <span class="profile-menu-arrow">→</span>
+      </div>
+      <div class="profile-menu-item">
+        <div class="profile-menu-icon">🔔</div>
+        <div class="profile-menu-text">
+          <div class="profile-menu-label">알림 설정</div>
+          <div class="profile-menu-desc">신규 공급, 가격 변동</div>
+        </div>
+        <span class="profile-menu-arrow">→</span>
+      </div>
+      <div class="profile-menu-item">
+        <div class="profile-menu-icon">📄</div>
+        <div class="profile-menu-text">
+          <div class="profile-menu-label">시장 리포트</div>
+          <div class="profile-menu-desc">수도권 물류센터 시황</div>
+        </div>
+        <span class="profile-menu-arrow">→</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========== SCREEN: SHORT LIST =========== -->
+  <div class="screen" id="screen-shortlist">
+    <div class="top-bar">
+      <div class="logo">
+        <div class="logo-icon"><img src="assets/logo.jpg" alt="물쏘"></div>
+        <div class="logo-text">Short <span>List</span></div>
+      </div>
+      <div class="top-actions">
+        <div class="icon-btn" onclick="showScreen('home')" title="Long List로">←</div>
+      </div>
+    </div>
+
+    <!-- Short List 상태 배너 -->
+    <div style="margin:16px 20px 12px;padding:14px 16px;background:rgba(107,163,255,0.08);border:1px solid rgba(107,163,255,0.15);border-radius:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-size:11px;color:#6BA3FF;font-weight:600;margin-bottom:4px;">✅ Short List 확정</div>
+          <div style="font-size:13px;color:var(--text-primary);font-weight:600;"><span id="sl-count">0</span>개 센터 선정</div>
+        </div>
+        <div style="font-size:12px;color:var(--accent);font-weight:700;cursor:pointer;padding:8px 14px;background:rgba(255,212,80,0.15);border-radius:8px;" onclick="goToTour()">Short List 확정 →</div>
+      </div>
+    </div>
+
+    <!-- 탭 전환: 목록 / 비교표 / 지도 -->
+    <div style="display:flex;gap:0;margin:0 20px 12px;border-radius:10px;overflow:hidden;border:1px solid var(--border);">
+      <div class="sl-tab active" id="sl-tab-list" onclick="switchSLTab('list')">📋 목록</div>
+      <div class="sl-tab" id="sl-tab-compare" onclick="switchSLTab('compare')">📊 비교표</div>
+      <div class="sl-tab" id="sl-tab-map" onclick="switchSLTab('map')">🗺️ 지도</div>
+    </div>
+
+    <!-- 목록 뷰 -->
+    <div id="sl-view-list">
+      <div class="section-header">
+        <div class="section-title">선정 센터 목록</div>
+      </div>
+      <div id="short-list" style="padding:0 20px;"></div>
+    </div>
+
+    <!-- 비교표 뷰 -->
+    <div id="sl-view-compare" style="display:none;">
+      <div class="section-header">
+        <div class="section-title">임대조건 비교표</div>
+        <div class="section-more" style="font-size:11px;">← 좌우 스크롤 →</div>
+      </div>
+      <div id="sl-compare-table" style="padding:0 20px;overflow-x:auto;-webkit-overflow-scrolling:touch;"></div>
+    </div>
+
+    <!-- 지도 뷰 -->
+    <div id="sl-view-map" style="display:none;">
+      <div id="sl-map-container" style="margin:0 20px;border-radius:12px;overflow:hidden;border:1px solid var(--border);position:relative;background:#1a1a1f;height:380px;">
+        <!-- SVG 지도 -->
+        <svg id="sl-map-svg" viewBox="0 0 400 380" style="width:100%;height:100%;">
+          <!-- 배경 그리드 -->
+          <defs>
+            <pattern id="slgrid" width="40" height="40" patternUnits="userSpaceOnUse">
+              <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(42,42,50,0.3)" stroke-width="0.5"/>
+            </pattern>
+          </defs>
+          <rect width="400" height="380" fill="url(#slgrid)"/>
+          <!-- 도로 -->
+          <line x1="0" y1="190" x2="400" y2="190" stroke="rgba(80,80,100,0.3)" stroke-width="2" stroke-dasharray="6,4"/>
+          <line x1="200" y1="0" x2="200" y2="380" stroke="rgba(80,80,100,0.3)" stroke-width="2" stroke-dasharray="6,4"/>
+          <line x1="50" y1="0" x2="350" y2="380" stroke="rgba(80,80,100,0.15)" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <!-- 지역 라벨 -->
+          <text x="60" y="30" fill="rgba(150,150,170,0.4)" font-size="11" font-weight="600">경기 북부</text>
+          <text x="290" y="30" fill="rgba(150,150,170,0.4)" font-size="11" font-weight="600">경기 동북</text>
+          <text x="30" y="200" fill="rgba(150,150,170,0.4)" font-size="11" font-weight="600">경기 서부</text>
+          <text x="60" y="360" fill="rgba(150,150,170,0.4)" font-size="11" font-weight="600">경기 남부</text>
+          <text x="290" y="360" fill="rgba(150,150,170,0.4)" font-size="11" font-weight="600">경기 동남</text>
+          <text x="170" y="200" fill="rgba(150,150,170,0.25)" font-size="13" font-weight="700">수도권</text>
+          <!-- 고속도로 -->
+          <path d="M 180 0 Q 200 190 220 380" fill="none" stroke="rgba(107,163,255,0.2)" stroke-width="3"/>
+          <text x="215" y="100" fill="rgba(107,163,255,0.3)" font-size="9" font-weight="600">중부고속도로</text>
+          <!-- 핀은 JS로 동적 생성 -->
+        </svg>
+        <!-- 지도 범례 -->
+        <div style="position:absolute;bottom:10px;left:10px;background:rgba(10,10,12,0.85);backdrop-filter:blur(8px);padding:8px 12px;border-radius:8px;font-size:10px;display:flex;gap:10px;align-items:center;">
+          <div style="display:flex;align-items:center;gap:4px;"><div style="width:8px;height:8px;border-radius:50%;background:var(--accent);"></div><span style="color:var(--text-muted);">상온</span></div>
+          <div style="display:flex;align-items:center;gap:4px;"><div style="width:8px;height:8px;border-radius:50%;background:#6BA3FF;"></div><span style="color:var(--text-muted);">저온</span></div>
+          <div style="display:flex;align-items:center;gap:4px;"><div style="width:8px;height:8px;border-radius:50%;background:#b794f6;"></div><span style="color:var(--text-muted);">복합</span></div>
+        </div>
+        <div style="position:absolute;top:10px;right:10px;background:rgba(10,10,12,0.85);backdrop-filter:blur(8px);padding:6px 10px;border-radius:6px;font-size:10px;color:var(--text-muted);">
+          Kakao Map API 연동 예정
+        </div>
+      </div>
+      <!-- 지도 아래 간략 목록 -->
+      <div id="sl-map-list" style="padding:12px 20px;"></div>
+    </div>
+
+    <div style="height:20px"></div>
+  </div>
+
+  <!-- =========== SCREEN: COMPARE (비교분석) =========== -->
+  <div class="screen" id="screen-compare">
+    <div class="top-bar">
+      <div class="logo">
+        <div class="logo-icon"><img src="assets/logo.jpg" alt="물쏘"></div>
+        <div class="logo-text">비교 <span>분석</span></div>
+      </div>
+      <div class="top-actions">
+        <div class="icon-btn" title="센터 추가">➕</div>
+        <div class="icon-btn" title="PDF 내보내기">📤</div>
+      </div>
+    </div>
+
+    <div class="compare-tip">
+      💡 좌우로 스크롤하여 센터별 스펙을 비교하세요. 최적값은 <span style="color:var(--accent);font-weight:700;">노란색</span>으로 표시됩니다.
+    </div>
+
+    <div class="compare-legend">
+      <span><span class="legend-dot" style="background:var(--accent)"></span> 최적값</span>
+      <span><span class="legend-dot" style="background:#FF9650"></span> 상온</span>
+      <span><span class="legend-dot" style="background:#6BA3FF"></span> 저온</span>
+    </div>
+
+    <div class="compare-scroll">
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>항목</th>
+            <th>
+              <div class="compare-col-header">
+                <span class="compare-col-emoji">🏭</span>
+                <span class="compare-col-name">ESR 이천 A동</span>
+                <span class="compare-col-loc">이천</span>
+              </div>
+            </th>
+            <th>
+              <div class="compare-col-header">
+                <span class="compare-col-emoji">❄️</span>
+                <span class="compare-col-name">로지포트 용인</span>
+                <span class="compare-col-loc">용인</span>
+              </div>
+            </th>
+            <th>
+              <div class="compare-col-header">
+                <span class="compare-col-emoji">📦</span>
+                <span class="compare-col-name">켄달스퀘어 안성</span>
+                <span class="compare-col-loc">안성</span>
+              </div>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- SECTION: 기본 정보 -->
+          <tr class="compare-section-row"><td colspan="4">📋 기본 정보</td></tr>
+          <tr>
+            <td>준공년도</td>
+            <td class="compare-best">2024</td>
+            <td class="compare-best">2025</td>
+            <td>2023</td>
+          </tr>
+          <tr>
+            <td>온도 구분</td>
+            <td class="compare-warm">상온</td>
+            <td class="compare-cold">저온 (-25℃)</td>
+            <td>상온/저온 복합</td>
+          </tr>
+          <tr>
+            <td>구조</td>
+            <td>RC + 철골</td>
+            <td>RC + 철골</td>
+            <td>RC</td>
+          </tr>
+          <tr>
+            <td>전체층</td>
+            <td class="compare-best">지상 5층</td>
+            <td>지상 3층</td>
+            <td>지상 4층</td>
+          </tr>
+          <tr>
+            <td>임차제안층</td>
+            <td>3F, 4F, 5F</td>
+            <td>1F, 2F</td>
+            <td>2F, 3F</td>
+          </tr>
+
+          <!-- SECTION: 면적 -->
+          <tr class="compare-section-row"><td colspan="4">📐 면적</td></tr>
+          <tr>
+            <td>연면적</td>
+            <td>45,200평</td>
+            <td>28,500평</td>
+            <td class="compare-best">62,000평</td>
+          </tr>
+          <tr>
+            <td>전체 임대면적</td>
+            <td>38,600평</td>
+            <td>22,800평</td>
+            <td class="compare-best">51,200평</td>
+          </tr>
+          <tr>
+            <td>제안 임대면적</td>
+            <td>12,300평</td>
+            <td>8,200평</td>
+            <td class="compare-best">24,500평</td>
+          </tr>
+          <tr class="compare-sub">
+            <td>전용면적</td>
+            <td>7,134평</td>
+            <td>4,510평</td>
+            <td class="compare-best">15,190평</td>
+          </tr>
+          <tr class="compare-sub">
+            <td>공용면적</td>
+            <td>5,166평</td>
+            <td>3,690평</td>
+            <td>9,310평</td>
+          </tr>
+          <tr class="compare-sub">
+            <td>창고전용면적</td>
+            <td>6,200평</td>
+            <td>3,800평</td>
+            <td class="compare-best">13,500평</td>
+          </tr>
+          <tr>
+            <td>전용률 (전용/임대)</td>
+            <td>58%</td>
+            <td>55%</td>
+            <td class="compare-best">62%</td>
+          </tr>
+
+          <!-- SECTION: 물류 스펙 -->
+          <tr class="compare-section-row"><td colspan="4">🏗️ 물류 스펙</td></tr>
+          <tr>
+            <td>층고 (유효)</td>
+            <td>10m (9.5m)</td>
+            <td>8m (7.5m)</td>
+            <td class="compare-best">12m (11.5m)</td>
+          </tr>
+          <tr>
+            <td>바닥 하중</td>
+            <td>2.5T/㎡</td>
+            <td>3.0T/㎡</td>
+            <td class="compare-best">3.5T/㎡</td>
+          </tr>
+          <tr>
+            <td>도크 수</td>
+            <td>32개</td>
+            <td class="compare-best">48개</td>
+            <td>40개</td>
+          </tr>
+          <tr>
+            <td>도크 배치</td>
+            <td>양면</td>
+            <td>양면</td>
+            <td>단면</td>
+          </tr>
+          <tr>
+            <td>램프</td>
+            <td class="compare-best">전층</td>
+            <td>1~2F만</td>
+            <td class="compare-best">전층</td>
+          </tr>
+          <tr>
+            <td>화물 EV</td>
+            <td>3기 (5T)</td>
+            <td class="compare-best">4기 (5T)</td>
+            <td>2기 (3T)</td>
+          </tr>
+
+          <!-- SECTION: 설비 -->
+          <tr class="compare-section-row"><td colspan="4">⚡ 설비</td></tr>
+          <tr>
+            <td>전력</td>
+            <td>3,000KW</td>
+            <td class="compare-best">5,000KW</td>
+            <td>2,500KW</td>
+          </tr>
+          <tr>
+            <td>소방</td>
+            <td>습식 스프링클러</td>
+            <td>습식 + 질소</td>
+            <td>습식 스프링클러</td>
+          </tr>
+          <tr>
+            <td>주차 (대형)</td>
+            <td class="compare-best">80대</td>
+            <td>60대</td>
+            <td>70대</td>
+          </tr>
+          <tr>
+            <td>주차 (일반)</td>
+            <td class="compare-best">120대</td>
+            <td>90대</td>
+            <td>100대</td>
+          </tr>
+
+          <!-- SECTION: 접근성 -->
+          <tr class="compare-section-row"><td colspan="4">🚗 접근성</td></tr>
+          <tr>
+            <td>최근접 IC</td>
+            <td>2.3km</td>
+            <td>1.8km</td>
+            <td>3.1km</td>
+          </tr>
+          <tr>
+            <td>해당 고속도로</td>
+            <td>중부고속도로</td>
+            <td>영동고속도로</td>
+            <td>평택~제천고속도로</td>
+          </tr>
+          <tr>
+            <td>최근접 국도</td>
+            <td>3번 국도 (1.5km)</td>
+            <td>42번 국도 (2.0km)</td>
+            <td class="compare-best">38번 국도 (0.8km)</td>
+          </tr>
+
+          <!-- SECTION: 임대조건 -->
+          <tr class="compare-section-row"><td colspan="4">💰 임대 조건</td></tr>
+          <tr>
+            <td>임대료 (/평/월)</td>
+            <td>₩33,900</td>
+            <td>₩52,000</td>
+            <td class="compare-best">₩28,500</td>
+          </tr>
+          <tr>
+            <td>관리비 (/평/월)</td>
+            <td>₩8,500</td>
+            <td>₩14,200</td>
+            <td class="compare-best">₩7,800</td>
+          </tr>
+          <tr>
+            <td>보증금</td>
+            <td>6개월</td>
+            <td>6개월</td>
+            <td class="compare-best">4개월</td>
+          </tr>
+          <tr>
+            <td>임대차기간</td>
+            <td>36개월</td>
+            <td>60개월</td>
+            <td>36개월</td>
+          </tr>
+          <tr>
+            <td>렌트프리 (총 개월수)</td>
+            <td class="compare-best">7개월</td>
+            <td>4개월</td>
+            <td>5개월</td>
+          </tr>
+          <tr>
+            <td>Fit Out</td>
+            <td>1개월</td>
+            <td>0개월</td>
+            <td class="compare-best">2개월</td>
+          </tr>
+          <tr>
+            <td>입주가능시점</td>
+            <td class="compare-best">즉시</td>
+            <td>2026.04</td>
+            <td class="compare-best">즉시</td>
+          </tr>
+          <tr>
+            <td>연 인상률</td>
+            <td>2.5%</td>
+            <td>3.0%</td>
+            <td class="compare-best">2.0%</td>
+          </tr>
+          <tr class="compare-section-row"><td colspan="4">📊 실질 임대료 (Effective Rent)</td></tr>
+          <tr>
+            <td>A. 월 실질 임대료 (RF만 반영)</td>
+            <td>₩27,800</td>
+            <td>₩48,533</td>
+            <td class="compare-best">₩24,542</td>
+          </tr>
+          <tr>
+            <td>B. 월 실질 임대료 (RF+FO 반영)</td>
+            <td class="compare-best">₩25,081</td>
+            <td>₩48,533</td>
+            <td>₩23,028</td>
+          </tr>
+          <tr>
+            <td>월 실질 임대료 총액 (B기준)</td>
+            <td>₩308.5M</td>
+            <td>₩397.9M</td>
+            <td>₩564.2M</td>
+          </tr>
+          <tr>
+            <td>월 실질 임관리비 총액</td>
+            <td>₩104.6M</td>
+            <td>₩116.4M</td>
+            <td class="compare-best">₩191.1M</td>
+          </tr>
+
+          <!-- SECTION: 부대시설 -->
+          <tr class="compare-section-row"><td colspan="4">🏪 부대시설</td></tr>
+          <tr>
+            <td>구내식당</td>
+            <td>✅</td>
+            <td>✅</td>
+            <td>❌</td>
+          </tr>
+          <tr>
+            <td>편의점</td>
+            <td>✅</td>
+            <td>✅</td>
+            <td>✅</td>
+          </tr>
+          <tr>
+            <td>샤워실</td>
+            <td>✅</td>
+            <td>✅</td>
+            <td>❌</td>
+          </tr>
+
+        </tbody>
+      </table>
+    </div>
+    <div style="height:80px"></div>
+  </div>
+
+  <!-- =========== SCREEN: REPORT (실사보고서) =========== -->
+  <div class="screen" id="screen-report">
+    <div class="top-bar">
+      <div class="logo">
+        <div class="logo-icon"><img src="assets/logo.jpg" alt="물쏘"></div>
+        <div class="logo-text">실사 <span>보고서</span></div>
+      </div>
+      <div class="top-actions">
+        <div class="icon-btn" onclick="showScreen('report-new')" title="새 보고서">➕</div>
+      </div>
+    </div>
+
+    <div class="section-header">
+      <div class="section-title">내 보고서</div>
+      <div class="section-more">최근순</div>
+    </div>
+
+    <!-- Report List -->
+    <div class="report-card" onclick="showScreen('report-new')">
+      <div class="report-card-header">
+        <div class="report-card-icon draft">📝</div>
+        <div class="report-card-info">
+          <div class="report-card-title">ESR 이천 물류센터 A동</div>
+          <div class="report-card-meta">2026.02.18 · 3F, 4F, 5F 공실</div>
+        </div>
+        <span class="report-card-status report-status-draft">작성 중</span>
+      </div>
+    </div>
+
+    <div class="report-card">
+      <div class="report-card-header">
+        <div class="report-card-icon done">✅</div>
+        <div class="report-card-info">
+          <div class="report-card-title">로지포트 용인 콜드체인허브</div>
+          <div class="report-card-meta">2026.02.05 · 1F, 2F 전체</div>
+        </div>
+        <span class="report-card-status report-status-done">완료</span>
+      </div>
+    </div>
+
+    <div class="report-card">
+      <div class="report-card-header">
+        <div class="report-card-icon done">✅</div>
+        <div class="report-card-info">
+          <div class="report-card-title">켄달스퀘어 안성 LP</div>
+          <div class="report-card-meta">2026.01.22 · 2F, 3F 공실</div>
+        </div>
+        <span class="report-card-status report-status-done">완료</span>
+      </div>
+    </div>
+
+    <div class="report-card">
+      <div class="report-card-header">
+        <div class="report-card-icon done">✅</div>
+        <div class="report-card-info">
+          <div class="report-card-title">DWS 광주 물류센터</div>
+          <div class="report-card-meta">2026.01.10 · 전층</div>
+        </div>
+        <span class="report-card-status report-status-done">완료</span>
+      </div>
+    </div>
+
+    <div class="report-card">
+      <div class="report-card-header">
+        <div class="report-card-icon done">✅</div>
+        <div class="report-card-info">
+          <div class="report-card-title">마스턴 여주 물류센터</div>
+          <div class="report-card-meta">2025.12.18 · 4F, 5F</div>
+        </div>
+        <span class="report-card-status report-status-done">완료</span>
+      </div>
+    </div>
+
+    <div style="height:80px"></div>
+  </div>
+
+  <!-- =========== SCREEN: REPORT-NEW (실사보고서 템플릿) =========== -->
+  <div class="screen" id="screen-report-new">
+    <div class="top-bar">
+      <div class="logo" style="cursor:pointer" onclick="showScreen('report')">
+        <span style="font-size:18px;color:var(--text-secondary)">←</span>
+        <div class="logo-text" style="font-size:16px;">보고서 작성</div>
+      </div>
+      <div class="top-actions">
+        <div class="icon-btn" title="미리보기">👁️</div>
+      </div>
+    </div>
+
+    <div style="padding:16px 20px 8px;">
+      <div style="font-size:11px;color:var(--text-muted);font-family:'DM Mono',monospace;margin-bottom:4px;">SITE INSPECTION REPORT</div>
+      <div style="font-size:20px;font-weight:700;letter-spacing:-0.5px;">ESR 이천 물류센터 A동</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">실사일: 2026.02.18 (화) · 작성자: 박준호</div>
+    </div>
+
+    <!-- Report Tabs -->
+    <div class="report-tabs">
+      <div class="report-tab active" onclick="switchReportTab(this, 'prefilled')">
+        <span class="report-tab-icon">🔒</span>사전정보
+      </div>
+      <div class="report-tab" onclick="switchReportTab(this, 'onsite')">
+        <span class="report-tab-icon">✏️</span>현장작성
+      </div>
+    </div>
+
+    <!-- ====== TAB: 사전정보 (관리자 세팅) ====== -->
+    <div class="report-tab-content active" id="rtab-prefilled">
+
+      <div class="report-admin-banner">
+        🔒 관리자가 사전 세팅한 정보입니다. 현장 실사 전 확인하세요.
+      </div>
+
+      <div class="report-template">
+        <!-- P-01: 자산 기본 정보 -->
+        <div class="report-section">
+          <div class="report-section-header">
+            <span class="num">01</span> 자산 기본 정보
+          </div>
+          <div class="report-section-body">
+            <div class="report-field">
+              <div class="report-field-label has-lock">센터명 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">ESR 이천 물류센터 A동</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">소재지 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">경기 이천시 마장면 OO리 000</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">준공일 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">2024년 6월</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">구조 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">RC + 철골 (지상 5층)</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">온도 구분 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">상온</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">실사 대상 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">3F, 4F, 5F (공실 27,120평)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- P-02: 면적 -->
+        <div class="report-section">
+          <div class="report-section-header">
+            <span class="num">02</span> 면적 정보
+          </div>
+          <div class="report-section-body">
+            <div class="report-field">
+              <div class="report-field-label has-lock">연면적 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">45,200평</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">전체<br>임대면적 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">38,600평</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">제안<br>임대면적 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">12,300평</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">전용면적 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">7,134평</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">창고<br>전용면적 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">6,200평</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">전용률 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">58%</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- P-03: 물류 스펙 -->
+        <div class="report-section">
+          <div class="report-section-header">
+            <span class="num">03</span> 물류 스펙
+          </div>
+          <div class="report-section-body">
+            <div class="report-field">
+              <div class="report-field-label has-lock">층고 (유효) <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">10m (9.5m)</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">바닥 하중 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">2.5T/㎡</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">도크 수 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">32개 (양면 배치)</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">램프 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">전층</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">화물 EV <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">3기 (5T)</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">기둥 간격 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">11m × 11m</div>
+            </div>
+            <div class="report-checklist prefilled">
+              <div class="report-checklist-title">📋 현장 확인 포인트 <span class="cl-progress">0/4</span></div>
+              <div class="rcl-item has-memo" onclick="toggleRcl(this)">
+                <div class="rcl-top">
+                  <div class="rcl-check">✓</div>
+                  <div class="rcl-text">층고 실측 (유효 높이 포함)</div>
+                </div>
+                <div class="rcl-memo" contenteditable="true" onclick="event.stopPropagation()">메모 입력...</div>
+              </div>
+              <div class="rcl-item has-memo" onclick="toggleRcl(this)">
+                <div class="rcl-top">
+                  <div class="rcl-check">✓</div>
+                  <div class="rcl-text">바닥 상태 및 내하중 확인</div>
+                </div>
+                <div class="rcl-memo" contenteditable="true" onclick="event.stopPropagation()">메모 입력...</div>
+              </div>
+              <div class="rcl-item has-memo" onclick="toggleRcl(this)">
+                <div class="rcl-top">
+                  <div class="rcl-check">✓</div>
+                  <div class="rcl-text">도크 수량 및 접안 공간 측정</div>
+                </div>
+                <div class="rcl-memo" contenteditable="true" onclick="event.stopPropagation()">메모 입력...</div>
+              </div>
+              <div class="rcl-item has-memo" onclick="toggleRcl(this)">
+                <div class="rcl-top">
+                  <div class="rcl-check">✓</div>
+                  <div class="rcl-text">램프 경사도 및 폭 확인</div>
+                </div>
+                <div class="rcl-memo" contenteditable="true" onclick="event.stopPropagation()">메모 입력...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- P-04: 설비 -->
+        <div class="report-section">
+          <div class="report-section-header">
+            <span class="num">04</span> 설비
+          </div>
+          <div class="report-section-body">
+            <div class="report-field">
+              <div class="report-field-label has-lock">전력 용량 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">3,000KW</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">소방 설비 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">습식 스프링클러 / 방화셔터</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">주차 (대형) <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">80대</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">주차 (일반) <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">120대</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">CCTV <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">전층 24시간 녹화</div>
+            </div>
+            <div class="report-checklist prefilled">
+              <div class="report-checklist-title">📋 현장 확인 포인트 <span class="cl-progress">0/4</span></div>
+              <div class="rcl-item has-memo" onclick="toggleRcl(this)">
+                <div class="rcl-top">
+                  <div class="rcl-check">✓</div>
+                  <div class="rcl-text">전력 용량 및 분전반 위치 확인</div>
+                </div>
+                <div class="rcl-memo" contenteditable="true" onclick="event.stopPropagation()">메모 입력...</div>
+              </div>
+              <div class="rcl-item has-memo" onclick="toggleRcl(this)">
+                <div class="rcl-top">
+                  <div class="rcl-check">✓</div>
+                  <div class="rcl-text">소방 시설 (스프링클러, 방화셔터) 작동 확인</div>
+                </div>
+                <div class="rcl-memo" contenteditable="true" onclick="event.stopPropagation()">메모 입력...</div>
+              </div>
+              <div class="rcl-item has-memo" onclick="toggleRcl(this)">
+                <div class="rcl-top">
+                  <div class="rcl-check">✓</div>
+                  <div class="rcl-text">화물용 엘리베이터 사양 및 작동 확인</div>
+                </div>
+                <div class="rcl-memo" contenteditable="true" onclick="event.stopPropagation()">메모 입력...</div>
+              </div>
+              <div class="rcl-item has-memo" onclick="toggleRcl(this)">
+                <div class="rcl-top">
+                  <div class="rcl-check">✓</div>
+                  <div class="rcl-text">주차장 (대형차, 승용차) 현황 확인</div>
+                </div>
+                <div class="rcl-memo" contenteditable="true" onclick="event.stopPropagation()">메모 입력...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- P-05: 접근성 -->
+        <div class="report-section">
+          <div class="report-section-header">
+            <span class="num">05</span> 접근성
+          </div>
+          <div class="report-section-body">
+            <div class="report-field">
+              <div class="report-field-label has-lock">최근접 IC <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">중부고속도로 · 2.3km</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">최근접 국도 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">3번 국도 · 1.5km</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- P-06: 부대시설 -->
+        <div class="report-section">
+          <div class="report-section-header">
+            <span class="num">06</span> 부대시설
+          </div>
+          <div class="report-section-body">
+            <div class="report-field">
+              <div class="report-field-label has-lock">구내식당 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">✅ 운영 (B1F, 수용 200명)</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">편의점 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">✅ 1F 로비</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">샤워실 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">✅ 각 층 남/여</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">사무공간 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">각 층 200평 (별도 인테리어 필요)</div>
+            </div>
+            <div class="report-checklist prefilled">
+              <div class="report-checklist-title">📋 현장 확인 포인트 <span class="cl-progress">0/2</span></div>
+              <div class="rcl-item has-memo" onclick="toggleRcl(this)">
+                <div class="rcl-top">
+                  <div class="rcl-check">✓</div>
+                  <div class="rcl-text">부대시설 (식당, 샤워, 휴게실) 상태 확인</div>
+                </div>
+                <div class="rcl-memo" contenteditable="true" onclick="event.stopPropagation()">메모 입력...</div>
+              </div>
+              <div class="rcl-item has-memo" onclick="toggleRcl(this)">
+                <div class="rcl-top">
+                  <div class="rcl-check">✓</div>
+                  <div class="rcl-text">사무공간 인테리어 상태 확인</div>
+                </div>
+                <div class="rcl-memo" contenteditable="true" onclick="event.stopPropagation()">메모 입력...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- P-07: 임대 조건 -->
+        <div class="report-section">
+          <div class="report-section-header">
+            <span class="num">07</span> 임대 조건
+          </div>
+          <div class="report-section-body">
+            <div class="report-field">
+              <div class="report-field-label has-lock">임대료 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">₩33,900 /평/월</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">관리비 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">₩8,500 /평/월</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">보증금 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">6개월 (₩210,000/평)</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">임대차기간 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">36개월</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">렌트프리 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">총 7개월 (초기 2년 4개월 + 추가 1년 3개월)</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">Fit Out <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">1개월</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">입주<br>가능시점 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">즉시</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">연 인상률 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">2.5%</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- P-08: 실질 임대료 -->
+        <div class="report-section">
+          <div class="report-section-header">
+            <span class="num">08</span> 실질 임대료 (Effective Rent)
+          </div>
+          <div class="report-section-body">
+            <div class="report-field">
+              <div class="report-field-label has-lock">A. 월 실질 임대료<br>(RF) <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">₩27,800 /평/월</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">B. 월 실질 임대료<br>(RF+FO) <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled" style="color:var(--accent);font-weight:700;">₩25,081 /평/월</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">월 실질 임대료<br>총액 (B) <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">₩308,496,300</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label has-lock">월 실질 관리비<br>총액 <span class="lock-icon">🔒</span></div>
+              <div class="report-field-value prefilled">₩104,550,000</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="height:100px"></div>
+    </div>
+
+    <!-- ====== TAB: 현장작성 (임차인 작성) ====== -->
+    <div class="report-tab-content" id="rtab-onsite">
+
+      <div class="report-admin-banner" style="background:rgba(107,163,255,0.08);border-color:rgba(107,163,255,0.15);color:#6BA3FF;">
+        ✏️ 현장 방문 중 직접 기록하는 항목입니다. 사진과 평가를 남겨주세요.
+      </div>
+
+      <div class="report-template">
+        <!-- O-01: 실사 기본 -->
+        <div class="report-section">
+          <div class="report-section-header">
+            <span class="num">01</span> 실사 기본
+          </div>
+          <div class="report-section-body">
+            <div class="report-field">
+              <div class="report-field-label">실사일시</div>
+              <div class="report-field-value editable">2026.02.18 (화) 10:00~12:30</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">참석자</div>
+              <div class="report-field-value editable">박준호 (자사) / 김OO 매니저 (ESR)</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">날씨/기온</div>
+              <div class="report-field-value editable"><span class="report-field-placeholder">입력하세요</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- O-02: 외부 현황 -->
+        <div class="report-section">
+          <div class="report-section-header">
+            <span class="num">02</span> 외부 현황
+          </div>
+          <div class="report-section-body">
+            <div class="report-field">
+              <div class="report-field-label">진입로 상태</div>
+              <div class="report-field-value">
+                <div class="report-rating-row" data-score="4" data-field="r1">
+                  <div class="bar-segments" onclick="setBarRating(event, 'r1')">
+                    <div class="bar-segment filled s1" data-idx="1"></div>
+                    <div class="bar-segment filled s2" data-idx="2"></div>
+                    <div class="bar-segment filled s3" data-idx="3"></div>
+                    <div class="bar-segment filled s4" data-idx="4"></div>
+                    <div class="bar-segment" data-idx="5"></div>
+                  </div>
+                  <span class="rating-label score-4">4/5</span>
+                </div>
+              </div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">도로 폭/회전</div>
+              <div class="report-field-value editable"><span class="report-field-placeholder">대형차 회전 가능 여부</span></div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">외벽 상태</div>
+              <div class="report-field-value">
+                <div class="report-rating-row" data-score="5" data-field="r2">
+                  <div class="bar-segments" onclick="setBarRating(event, 'r2')">
+                    <div class="bar-segment filled s1" data-idx="1"></div>
+                    <div class="bar-segment filled s2" data-idx="2"></div>
+                    <div class="bar-segment filled s3" data-idx="3"></div>
+                    <div class="bar-segment filled s4" data-idx="4"></div>
+                    <div class="bar-segment filled s5" data-idx="5"></div>
+                  </div>
+                  <span class="rating-label score-5">5/5</span>
+                </div>
+              </div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">야드 공간</div>
+              <div class="report-field-value editable"><span class="report-field-placeholder">대기 차량 공간 등</span></div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">📷 외부 사진</div>
+              <div class="report-field-value" style="padding:0;">
+                <div class="report-photo-grid">
+                  <div class="photo-slot"><span class="photo-slot-icon">📷</span><span class="photo-slot-text">전면</span></div>
+                  <div class="photo-slot"><span class="photo-slot-icon">📷</span><span class="photo-slot-text">진입로</span></div>
+                  <div class="photo-slot"><span class="photo-slot-icon">📷</span><span class="photo-slot-text">야드</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="report-checklist onsite">
+              <div class="report-checklist-title">✅ 실사 체크 <span class="cl-progress">0/3</span></div>
+              <div class="rcl-item has-memo" onclick="toggleRcl(this)">
+                <div class="rcl-top">
+                  <div class="rcl-check">✓</div>
+                  <div class="rcl-text">건물 외관 및 진입로 상태 확인</div>
+                </div>
+                <div class="rcl-memo" contenteditable="true" onclick="event.stopPropagation()">메모 입력...</div>
+              </div>
+              <div class="rcl-item has-memo" onclick="toggleRcl(this)">
+                <div class="rcl-top">
+                  <div class="rcl-check">✓</div>
+                  <div class="rcl-text">야드 대기 공간 및 동선 확인</div>
+                </div>
+                <div class="rcl-memo" contenteditable="true" onclick="event.stopPropagation()">메모 입력...</div>
+              </div>
+              <div class="rcl-item has-memo" onclick="toggleRcl(this)">
+                <div class="rcl-top">
+                  <div class="rcl-check">✓</div>
+                  <div class="rcl-text">현장 사진 촬영 (외부 최소 5장)</div>
+                </div>
+                <div class="rcl-memo" contenteditable="true" onclick="event.stopPropagation()">메모 입력...</div>
+              </div>
+            </div>
+        <div class="report-section">
+          <div class="report-section-header">
+            <span class="num">03</span> 도크 / 램프 실사
+          </div>
+          <div class="report-section-body">
+            <div class="report-field">
+              <div class="report-field-label">도크 규격</div>
+              <div class="report-field-value editable"><span class="report-field-placeholder">폭 x 높이 (mm)</span></div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">도크레벨러</div>
+              <div class="report-field-value editable"><span class="report-field-placeholder">유형 / 작동 상태</span></div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">램프 경사도</div>
+              <div class="report-field-value editable"><span class="report-field-placeholder">% 또는 각도</span></div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">램프 폭</div>
+              <div class="report-field-value editable"><span class="report-field-placeholder">m (2차로 대향 가능 여부)</span></div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">도크 상태</div>
+              <div class="report-field-value">
+                <div class="report-rating-row" data-score="3" data-field="r3">
+                  <div class="bar-segments" onclick="setBarRating(event, 'r3')">
+                    <div class="bar-segment filled s1" data-idx="1"></div>
+                    <div class="bar-segment filled s2" data-idx="2"></div>
+                    <div class="bar-segment filled s3" data-idx="3"></div>
+                    <div class="bar-segment" data-idx="4"></div>
+                    <div class="bar-segment" data-idx="5"></div>
+                  </div>
+                  <span class="rating-label score-3">3/5</span>
+                </div>
+              </div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">📷 도크 사진</div>
+              <div class="report-field-value" style="padding:0;">
+                <div class="report-photo-grid">
+                  <div class="photo-slot"><span class="photo-slot-icon">📷</span><span class="photo-slot-text">도크 전경</span></div>
+                  <div class="photo-slot"><span class="photo-slot-icon">📷</span><span class="photo-slot-text">레벨러</span></div>
+                  <div class="photo-slot"><span class="photo-slot-icon">📷</span><span class="photo-slot-text">램프</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="report-checklist onsite">
+              <div class="report-checklist-title">✅ 실사 체크 <span class="cl-progress">0/3</span></div>
+              <div class="rcl-item has-memo" onclick="toggleRcl(this)">
+                <div class="rcl-top">
+                  <div class="rcl-check">✓</div>
+                  <div class="rcl-text">도크 수량 및 접안 공간 측정</div>
+                </div>
+                <div class="rcl-memo" contenteditable="true" onclick="event.stopPropagation()">메모 입력...</div>
+              </div>
+              <div class="rcl-item has-memo" onclick="toggleRcl(this)">
+                <div class="rcl-top">
+                  <div class="rcl-check">✓</div>
+                  <div class="rcl-text">도크레벨러 작동 상태 테스트</div>
+                </div>
+                <div class="rcl-memo" contenteditable="true" onclick="event.stopPropagation()">메모 입력...</div>
+              </div>
+              <div class="rcl-item has-memo" onclick="toggleRcl(this)">
+                <div class="rcl-top">
+                  <div class="rcl-check">✓</div>
+                  <div class="rcl-text">램프 경사도 및 폭 실측</div>
+                </div>
+                <div class="rcl-memo" contenteditable="true" onclick="event.stopPropagation()">메모 입력...</div>
+              </div>
+            </div>
+        <div class="report-section">
+          <div class="report-section-header">
+            <span class="num">04</span> 내부 현황 (층별 실측)
+          </div>
+          <div class="report-section-body">
+            <div class="report-field">
+              <div class="report-field-label">층고 실측</div>
+              <div class="report-field-value editable">3F: ___ m / 4F: ___ m / 5F: ___ m</div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">유효 높이</div>
+              <div class="report-field-value editable"><span class="report-field-placeholder">보/조명/스프링클러 감안 높이</span></div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">바닥 상태</div>
+              <div class="report-field-value">
+                <div class="report-rating-row" data-score="4" data-field="r4">
+                  <div class="bar-segments" onclick="setBarRating(event, 'r4')">
+                    <div class="bar-segment filled s1" data-idx="1"></div>
+                    <div class="bar-segment filled s2" data-idx="2"></div>
+                    <div class="bar-segment filled s3" data-idx="3"></div>
+                    <div class="bar-segment filled s4" data-idx="4"></div>
+                    <div class="bar-segment" data-idx="5"></div>
+                  </div>
+                  <span class="rating-label score-4">4/5</span>
+                </div>
+              </div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">바닥 재질</div>
+              <div class="report-field-value editable"><span class="report-field-placeholder">에폭시 / 콘크리트 / 우레탄 등</span></div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">누수 흔적</div>
+              <div class="report-field-value editable"><span class="report-field-placeholder">유/무 및 위치</span></div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">결로 상태</div>
+              <div class="report-field-value editable"><span class="report-field-placeholder">유/무 및 정도</span></div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">조명 상태</div>
+              <div class="report-field-value editable"><span class="report-field-placeholder">LED 유무 / 조도 체감</span></div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">📷 내부 사진</div>
+              <div class="report-field-value" style="padding:0;">
+                <div class="report-photo-grid">
+                  <div class="photo-slot"><span class="photo-slot-icon">📷</span><span class="photo-slot-text">3F 전경</span></div>
+                  <div class="photo-slot"><span class="photo-slot-icon">📷</span><span class="photo-slot-text">4F 전경</span></div>
+                  <div class="photo-slot"><span class="photo-slot-icon">📷</span><span class="photo-slot-text">5F 전경</span></div>
+                  <div class="photo-slot"><span class="photo-slot-icon">📷</span><span class="photo-slot-text">바닥</span></div>
+                  <div class="photo-slot"><span class="photo-slot-icon">📷</span><span class="photo-slot-text">천장</span></div>
+                  <div class="photo-slot"><span class="photo-slot-icon">📷</span><span class="photo-slot-text">기둥</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="report-checklist onsite">
+              <div class="report-checklist-title">✅ 실사 체크 <span class="cl-progress">0/4</span></div>
+              <div class="rcl-item has-memo" onclick="toggleRcl(this)">
+                <div class="rcl-top">
+                  <div class="rcl-check">✓</div>
+                  <div class="rcl-text">층고 실측 (유효 높이 포함)</div>
+                </div>
+                <div class="rcl-memo" contenteditable="true" onclick="event.stopPropagation()">메모 입력...</div>
+              </div>
+              <div class="rcl-item has-memo" onclick="toggleRcl(this)">
+                <div class="rcl-top">
+                  <div class="rcl-check">✓</div>
+                  <div class="rcl-text">바닥 상태 및 내하중 확인</div>
+                </div>
+                <div class="rcl-memo" contenteditable="true" onclick="event.stopPropagation()">메모 입력...</div>
+              </div>
+              <div class="rcl-item has-memo" onclick="toggleRcl(this)">
+                <div class="rcl-top">
+                  <div class="rcl-check">✓</div>
+                  <div class="rcl-text">누수 흔적 및 결로 상태 점검</div>
+                </div>
+                <div class="rcl-memo" contenteditable="true" onclick="event.stopPropagation()">메모 입력...</div>
+              </div>
+              <div class="rcl-item has-memo" onclick="toggleRcl(this)">
+                <div class="rcl-top">
+                  <div class="rcl-check">✓</div>
+                  <div class="rcl-text">현장 사진 촬영 (내부 최소 10장)</div>
+                </div>
+                <div class="rcl-memo" contenteditable="true" onclick="event.stopPropagation()">메모 입력...</div>
+              </div>
+            </div>
+        <div class="report-section">
+          <div class="report-section-header">
+            <span class="num">05</span> 설비 실사
+          </div>
+          <div class="report-section-body">
+            <div class="report-field">
+              <div class="report-field-label">전력 증설</div>
+              <div class="report-field-value editable"><span class="report-field-placeholder">증설 가능 여부 / 잔여 용량</span></div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">분전반 위치</div>
+              <div class="report-field-value editable"><span class="report-field-placeholder">위치 및 용량 확인</span></div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">소방 상태</div>
+              <div class="report-field-value">
+                <div class="report-rating-row" data-score="5" data-field="r5">
+                  <div class="bar-segments" onclick="setBarRating(event, 'r5')">
+                    <div class="bar-segment filled s1" data-idx="1"></div>
+                    <div class="bar-segment filled s2" data-idx="2"></div>
+                    <div class="bar-segment filled s3" data-idx="3"></div>
+                    <div class="bar-segment filled s4" data-idx="4"></div>
+                    <div class="bar-segment filled s5" data-idx="5"></div>
+                  </div>
+                  <span class="rating-label score-5">5/5</span>
+                </div>
+              </div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">EV 작동 상태</div>
+              <div class="report-field-value editable"><span class="report-field-placeholder">작동 확인 / 속도 / 소음</span></div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">환기 시스템</div>
+              <div class="report-field-value editable"><span class="report-field-placeholder">환기팬 / 루버 / 에어커튼 등</span></div>
+            </div>
+            <div class="report-checklist onsite">
+              <div class="report-checklist-title">✅ 실사 체크 <span class="cl-progress">0/3</span></div>
+              <div class="rcl-item has-memo" onclick="toggleRcl(this)">
+                <div class="rcl-top">
+                  <div class="rcl-check">✓</div>
+                  <div class="rcl-text">전력 용량 및 분전반 위치 확인</div>
+                </div>
+                <div class="rcl-memo" contenteditable="true" onclick="event.stopPropagation()">메모 입력...</div>
+              </div>
+              <div class="rcl-item has-memo" onclick="toggleRcl(this)">
+                <div class="rcl-top">
+                  <div class="rcl-check">✓</div>
+                  <div class="rcl-text">소방 시설 작동 상태 확인</div>
+                </div>
+                <div class="rcl-memo" contenteditable="true" onclick="event.stopPropagation()">메모 입력...</div>
+              </div>
+              <div class="rcl-item has-memo" onclick="toggleRcl(this)">
+                <div class="rcl-top">
+                  <div class="rcl-check">✓</div>
+                  <div class="rcl-text">화물 EV 사양 및 작동 테스트</div>
+                </div>
+                <div class="rcl-memo" contenteditable="true" onclick="event.stopPropagation()">메모 입력...</div>
+              </div>
+            </div>
+        <div class="report-section">
+          <div class="report-section-header">
+            <span class="num">06</span> 종합 평가
+          </div>
+          <div class="report-section-body">
+            <div class="report-field">
+              <div class="report-field-label">건물 상태</div>
+              <div class="report-field-value">
+                <div class="report-rating-row" data-score="4" data-field="r6">
+                  <div class="bar-segments" onclick="setBarRating(event, 'r6')">
+                    <div class="bar-segment filled s1" data-idx="1"></div>
+                    <div class="bar-segment filled s2" data-idx="2"></div>
+                    <div class="bar-segment filled s3" data-idx="3"></div>
+                    <div class="bar-segment filled s4" data-idx="4"></div>
+                    <div class="bar-segment" data-idx="5"></div>
+                  </div>
+                  <span class="rating-label score-4">4/5</span>
+                </div>
+              </div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">물류 적합성</div>
+              <div class="report-field-value">
+                <div class="report-rating-row" data-score="4" data-field="r7">
+                  <div class="bar-segments" onclick="setBarRating(event, 'r7')">
+                    <div class="bar-segment filled s1" data-idx="1"></div>
+                    <div class="bar-segment filled s2" data-idx="2"></div>
+                    <div class="bar-segment filled s3" data-idx="3"></div>
+                    <div class="bar-segment filled s4" data-idx="4"></div>
+                    <div class="bar-segment" data-idx="5"></div>
+                  </div>
+                  <span class="rating-label score-4">4/5</span>
+                </div>
+              </div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">입지/접근성</div>
+              <div class="report-field-value">
+                <div class="report-rating-row" data-score="5" data-field="r8">
+                  <div class="bar-segments" onclick="setBarRating(event, 'r8')">
+                    <div class="bar-segment filled s1" data-idx="1"></div>
+                    <div class="bar-segment filled s2" data-idx="2"></div>
+                    <div class="bar-segment filled s3" data-idx="3"></div>
+                    <div class="bar-segment filled s4" data-idx="4"></div>
+                    <div class="bar-segment filled s5" data-idx="5"></div>
+                  </div>
+                  <span class="rating-label score-5">5/5</span>
+                </div>
+              </div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">가격 경쟁력</div>
+              <div class="report-field-value">
+                <div class="report-rating-row" data-score="3" data-field="r9">
+                  <div class="bar-segments" onclick="setBarRating(event, 'r9')">
+                    <div class="bar-segment filled s1" data-idx="1"></div>
+                    <div class="bar-segment filled s2" data-idx="2"></div>
+                    <div class="bar-segment filled s3" data-idx="3"></div>
+                    <div class="bar-segment" data-idx="4"></div>
+                    <div class="bar-segment" data-idx="5"></div>
+                  </div>
+                  <span class="rating-label score-3">3/5</span>
+                </div>
+              </div>
+            </div>
+            <div class="report-field">
+              <div class="report-field-label">부대시설</div>
+              <div class="report-field-value">
+                <div class="report-rating-row" data-score="4" data-field="r10">
+                  <div class="bar-segments" onclick="setBarRating(event, 'r10')">
+                    <div class="bar-segment filled s1" data-idx="1"></div>
+                    <div class="bar-segment filled s2" data-idx="2"></div>
+                    <div class="bar-segment filled s3" data-idx="3"></div>
+                    <div class="bar-segment filled s4" data-idx="4"></div>
+                    <div class="bar-segment" data-idx="5"></div>
+                  </div>
+                  <span class="rating-label score-4">4/5</span>
+                </div>
+              </div>
+            </div>
+            <div class="report-field" style="flex-direction:column;">
+              <div class="report-field-label" style="width:100%;border-right:none;border-bottom:1px solid var(--border);">✅ 장점 (강점)</div>
+              <div class="report-textarea">현장 방문 후 장점을 기록하세요...</div>
+            </div>
+            <div class="report-field" style="flex-direction:column;">
+              <div class="report-field-label" style="width:100%;border-right:none;border-bottom:1px solid var(--border);">⚠️ 단점 / 리스크</div>
+              <div class="report-textarea">현장 방문 후 단점/리스크를 기록하세요...</div>
+            </div>
+            <div class="report-field" style="flex-direction:column;">
+              <div class="report-field-label" style="width:100%;border-right:none;border-bottom:1px solid var(--border);">💬 특이사항 / 메모</div>
+              <div class="report-textarea">임대인 언급 사항, 협의 포인트 등...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- O-07: 결론 -->
+        <div class="report-section">
+          <div class="report-section-header">
+            <span class="num">07</span> 결론 및 Next Step
+          </div>
+          <div class="report-section-body">
+            <div class="report-field">
+              <div class="report-field-label">추천 의견</div>
+              <div class="report-field-value">
+                <div style="display:flex;gap:6px;flex-wrap:nowrap;">
+                  <span style="padding:6px 10px;border-radius:100px;font-size:11px;font-weight:600;background:rgba(107,255,184,0.12);color:var(--green);border:1px solid rgba(107,255,184,0.3);cursor:pointer;white-space:nowrap;">👍 추천</span>
+                  <span style="padding:6px 10px;border-radius:100px;font-size:11px;font-weight:600;background:rgba(255,184,107,0.12);color:var(--orange);border:1px solid rgba(255,184,107,0.3);cursor:pointer;white-space:nowrap;">🤔 보류</span>
+                  <span style="padding:6px 10px;border-radius:100px;font-size:11px;font-weight:600;background:rgba(255,107,107,0.12);color:var(--red);border:1px solid rgba(255,107,107,0.3);cursor:pointer;white-space:nowrap;">👎 비추천</span>
+                </div>
+              </div>
+            </div>
+            <div class="report-field" style="flex-direction:column;">
+              <div class="report-field-label" style="width:100%;border-right:none;border-bottom:1px solid var(--border);">🎯 Next Step</div>
+              <div class="report-textarea">LOI 발송 / 추가 협의 / 2차 방문 등...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="report-submit-bar">
+        <button class="report-btn-secondary">임시저장</button>
+        <button class="report-btn-primary">📤 보고서 완료 및 공유</button>
+      </div>
+
+      <div style="height:80px"></div>
+    </div>
+  </div>
+
+  <!-- =========== CTA BAR (Detail) =========== -->
+  <div class="detail-cta" id="detail-cta">
+    <button class="cta-secondary">📞</button>
+    <button class="cta-secondary">💬</button>
+    <button class="cta-primary" onclick="showScreen('tour')">🗓️ Short List 확정</button>
+  </div>
+
+  <!-- =========== SCREEN: 임대인 - 임대조건 관리 =========== -->
+  <div class="screen" id="screen-ll-conditions">
+    <div class="top-bar">
+      <div class="logo">
+        <div class="logo-icon"><img src="assets/logo.jpg" alt="물쏘"></div>
+        <div class="logo-text">임대인 <span>뷰</span></div>
+      </div>
+      <div class="top-actions">
+        <div class="icon-btn" onclick="switchRole('tenant')" title="임차인 뷰로" style="font-size:11px;width:auto;padding:0 10px;">임차인 뷰 →</div>
+      </div>
+    </div>
+
+    <!-- 역할 배너 -->
+    <div style="margin:12px 20px;padding:10px 14px;background:rgba(183,148,246,0.1);border:1px solid rgba(183,148,246,0.2);border-radius:10px;display:flex;align-items:center;gap:8px;">
+      <span style="font-size:16px;">🏢</span>
+      <div>
+        <div style="font-size:11px;color:#b794f6;font-weight:600;">임대인 모드</div>
+        <div style="font-size:12px;color:var(--text-secondary);">임대조건을 확인하고 수정할 수 있습니다</div>
+      </div>
+    </div>
+
+    <div class="section-header">
+      <div class="section-title">임대조건 검토 요청</div>
+      <div class="section-more" id="ll-cond-count">0건</div>
+    </div>
+
+    <!-- 상태 필터 -->
+    <div style="padding:0 20px 10px;display:flex;gap:6px;">
+      <div class="ll-type-chip active" onclick="llCondFilter('all',this)">전체</div>
+      <div class="ll-type-chip" onclick="llCondFilter('review',this)" style="position:relative;">검토요청 <span style="position:absolute;top:-4px;right:-4px;width:8px;height:8px;border-radius:50%;background:#ef4444;"></span></div>
+      <div class="ll-type-chip" onclick="llCondFilter('confirmed',this)">확정</div>
+      <div class="ll-type-chip" onclick="llCondFilter('draft',this)">Draft</div>
+    </div>
+
+    <!-- 센터별 임대조건 카드 목록 -->
+    <div id="ll-cond-list" style="padding:0 20px;"></div>
+
+    <div style="height:20px"></div>
+  </div>
+
+  <!-- =========== SCREEN: 임대인 - 임대조건 수정 (상세) =========== -->
+  <div class="screen" id="screen-ll-cond-edit">
+    <div class="top-bar">
+      <div class="logo">
+        <div class="logo-icon"><img src="assets/logo.jpg" alt="물쏘"></div>
+        <div class="logo-text">조건 <span>수정</span></div>
+      </div>
+      <div class="top-actions">
+        <div class="icon-btn" onclick="showScreen('ll-conditions')">←</div>
+      </div>
+    </div>
+
+    <div id="ll-cond-edit-body" style="padding:16px 20px;"></div>
+  </div>
+
+  <!-- =========== SCREEN: 임대인 - 투어 승인 =========== -->
+  <div class="screen" id="screen-ll-tours">
+    <div class="top-bar">
+      <div class="logo">
+        <div class="logo-icon"><img src="assets/logo.jpg" alt="물쏘"></div>
+        <div class="logo-text">투어 <span>승인</span></div>
+      </div>
+      <div class="top-actions">
+        <div class="icon-btn" onclick="switchRole('tenant')" title="임차인 뷰로" style="font-size:11px;width:auto;padding:0 10px;">임차인 뷰 →</div>
+      </div>
+    </div>
+
+    <!-- 역할 배너 -->
+    <div style="margin:12px 20px;padding:10px 14px;background:rgba(183,148,246,0.1);border:1px solid rgba(183,148,246,0.2);border-radius:10px;display:flex;align-items:center;gap:8px;">
+      <span style="font-size:16px;">🏢</span>
+      <div>
+        <div style="font-size:11px;color:#b794f6;font-weight:600;">임대인 모드</div>
+        <div style="font-size:12px;color:var(--text-secondary);">투어 요청을 승인하거나 일정을 조정할 수 있습니다</div>
+      </div>
+    </div>
+
+    <div class="section-header">
+      <div class="section-title">투어 요청 목록</div>
+    </div>
+
+    <!-- 투어 요청 카드 -->
+    <div id="ll-tour-list" style="padding:0 20px;">
+      <!-- 투어 요청 1 -->
+      <div class="ll-tour-card">
+        <div class="ll-tour-status pending">승인 대기</div>
+        <div class="ll-tour-info">
+          <div style="font-size:14px;font-weight:700;color:var(--text-primary);margin-bottom:4px;">🏭 ESR 이천 물류센터 A동</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">📍 경기 이천시 마장면</div>
+          <div style="display:flex;gap:12px;margin-bottom:8px;font-size:12px;">
+            <div><span style="color:var(--text-muted);">요청일:</span> <span style="color:var(--text-primary);">📅 2/18(화) 10:00</span></div>
+            <div><span style="color:var(--text-muted);">임차인:</span> <span style="color:var(--text-primary);">㈜한진</span></div>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:10px;">담당 AM: 김OO 매니저</div>
+          <div class="ll-tour-actions">
+            <div class="ll-tour-btn approve" onclick="approveTour(this)">✓ 승인</div>
+            <div class="ll-tour-btn reschedule" onclick="rescheduleTour(this)">📅 일정 변경</div>
+            <div class="ll-tour-btn reject" onclick="rejectTour(this)">✕ 거절</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 투어 요청 2 -->
+      <div class="ll-tour-card">
+        <div class="ll-tour-status pending">승인 대기</div>
+        <div class="ll-tour-info">
+          <div style="font-size:14px;font-weight:700;color:var(--text-primary);margin-bottom:4px;">🏗️ CJ 대한통운 군포 허브</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">📍 경기 군포시 산본동</div>
+          <div style="display:flex;gap:12px;margin-bottom:8px;font-size:12px;">
+            <div><span style="color:var(--text-muted);">요청일:</span> <span style="color:var(--text-primary);">📅 2/23(일) 14:00</span></div>
+            <div><span style="color:var(--text-muted);">임차인:</span> <span style="color:var(--text-primary);">쿠팡 풀필먼트</span></div>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:10px;">담당 AM: 이OO 과장</div>
+          <div class="ll-tour-actions">
+            <div class="ll-tour-btn approve" onclick="approveTour(this)">✓ 승인</div>
+            <div class="ll-tour-btn reschedule" onclick="rescheduleTour(this)">📅 일정 변경</div>
+            <div class="ll-tour-btn reject" onclick="rejectTour(this)">✕ 거절</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 이미 승인된 투어 -->
+      <div class="ll-tour-card" style="opacity:0.7;">
+        <div class="ll-tour-status approved">승인 완료</div>
+        <div class="ll-tour-info">
+          <div style="font-size:14px;font-weight:700;color:var(--text-primary);margin-bottom:4px;">📦 로지스밸리 안성 1센터</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">📍 경기 안성시 미양면</div>
+          <div style="display:flex;gap:12px;margin-bottom:8px;font-size:12px;">
+            <div><span style="color:var(--text-muted);">승인일:</span> <span style="color:var(--text-primary);">📅 3/2(일) 10:30</span></div>
+            <div><span style="color:var(--text-muted);">임차인:</span> <span style="color:var(--text-primary);">㈜마켓컬리</span></div>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);">담당 AM: 박OO 부장</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="height:20px"></div>
+  </div>
+
+  <!-- close app-container -->
+  </div>
+
+<!-- close app-wrapper -->
+</div>
+
+<!-- =========== BOTTOM NAV (app-wrapper 바깥, fixed) =========== -->
+<div class="bottom-nav" id="main-nav">
+  <div class="nav-item active" onclick="navigate('home')">
+    <span class="nav-icon">📦</span>
+    <span class="nav-label">Long List</span>
+  </div>
+  <div class="nav-item" onclick="navigate('shortlist')">
+    <span class="nav-icon">✅</span>
+    <span class="nav-label">Short List</span>
+  </div>
+  <div class="nav-item" onclick="navigate('tour')">
+    <span class="nav-icon">🗓️</span>
+    <span class="nav-label">투어</span>
+    <span class="nav-badge"></span>
+  </div>
+  <div class="nav-item" onclick="navigate('compare')">
+    <span class="nav-icon">📊</span>
+    <span class="nav-label">비교</span>
+  </div>
+  <div class="nav-item" onclick="navigate('report')">
+    <span class="nav-icon">📝</span>
+    <span class="nav-label">보고서</span>
+  </div>
+</div>
+
+<div class="bottom-nav hidden" id="landlord-nav">
+  <div class="nav-item active" onclick="navigateLandlord('ll-conditions')">
+    <span class="nav-icon">💰</span>
+    <span class="nav-label">임대조건</span>
+  </div>
+  <div class="nav-item" onclick="navigateLandlord('ll-tours')">
+    <span class="nav-icon">🗓️</span>
+    <span class="nav-label">투어 승인</span>
+    <span class="nav-badge"></span>
+  </div>
+</div>
+</div><!-- close app-outer -->
+
+  <!-- =========== MODAL: CHECKLIST =========== -->
+  <div class="modal-overlay" id="modal-checklist" onclick="closeModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <div class="modal-handle"></div>
+      <div class="modal-title">📋 현장실사 체크리스트</div>
+      <div style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">ESR 이천 물류센터 A동 · 2/18(화)</div>
+      
+      <div class="checklist-item" onclick="toggleCheck(this)">
+        <div class="checklist-check">✓</div>
+        <div class="checklist-text">건물 외관 및 진입로 상태 확인</div>
+      </div>
+      <div class="checklist-item" onclick="toggleCheck(this)">
+        <div class="checklist-check">✓</div>
+        <div class="checklist-text">도크 수량 및 접안 공간 측정</div>
+      </div>
+      <div class="checklist-item" onclick="toggleCheck(this)">
+        <div class="checklist-check">✓</div>
+        <div class="checklist-text">천장고 실측 (유효 높이)</div>
+      </div>
+      <div class="checklist-item" onclick="toggleCheck(this)">
+        <div class="checklist-check">✓</div>
+        <div class="checklist-text">바닥 상태 및 내하중 확인</div>
+      </div>
+      <div class="checklist-item" onclick="toggleCheck(this)">
+        <div class="checklist-check">✓</div>
+        <div class="checklist-text">램프웨이 경사도 및 폭</div>
+      </div>
+      <div class="checklist-item" onclick="toggleCheck(this)">
+        <div class="checklist-check">✓</div>
+        <div class="checklist-text">소방 시설 (스프링클러, 방화셔터)</div>
+      </div>
+      <div class="checklist-item" onclick="toggleCheck(this)">
+        <div class="checklist-check">✓</div>
+        <div class="checklist-text">전력 용량 및 분전반 위치</div>
+      </div>
+      <div class="checklist-item" onclick="toggleCheck(this)">
+        <div class="checklist-check">✓</div>
+        <div class="checklist-text">화물용 엘리베이터 사양</div>
+      </div>
+      <div class="checklist-item" onclick="toggleCheck(this)">
+        <div class="checklist-check">✓</div>
+        <div class="checklist-text">주차장 (대형차, 승용차) 현황</div>
+      </div>
+      <div class="checklist-item" onclick="toggleCheck(this)">
+        <div class="checklist-check">✓</div>
+        <div class="checklist-text">부대시설 (식당, 샤워, 휴게실)</div>
+      </div>
+      <div class="checklist-item" onclick="toggleCheck(this)">
+        <div class="checklist-check">✓</div>
+        <div class="checklist-text">누수 흔적 및 결로 상태</div>
+      </div>
+      <div class="checklist-item" onclick="toggleCheck(this)">
+        <div class="checklist-check">✓</div>
+        <div class="checklist-text">현장 사진 촬영 (최소 20장)</div>
+      </div>
+    </div>
+  </div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/app.js"></script>
+
+</body>
+</html>
